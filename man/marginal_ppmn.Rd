@@ -2,7 +2,7 @@
 % Please edit documentation in R/marginal_ppmn.R
 \name{marginal_ppmn}
 \alias{marginal_ppmn}
-\title{Plots the marginal expectations of each edge-function with credibility intervals}
+\title{Plots the marginal expectations of each edge function with credibility intervals}
 \usage{
 marginal_ppmn(
   object,
@@ -24,49 +24,54 @@ marginal_ppmn(
   size_text = 8,
   int_col = "dodgerblue3",
   int_alpha = 0.3,
-  pt_alpha = 0.25
+  pt_alpha = 0.25,
+  seed = 123
 )
 }
 \arguments{
-\item{object}{A foundational or updated PPMN}
+\item{object}{A foundational or updated PPMN wich will be used for predictions.}
 
-\item{response}{The dependent (response) variable to display}
+\item{response}{The dependent (response) variable to display.}
 
-\item{data}{Data that contains x and y coordinates (points) to plot}
+\item{data}{Data that contains x and y coordinates (points) to plot.}
 
-\item{level}{Credibility level (default level = 0.9)}
+\item{level}{Credibility level (default level = 0.9).}
 
-\item{nsim}{Number of simulations}
+\item{nsim}{Number of simulations to construct the intervals.}
 
-\item{n_grid}{Grid size of the added variable plot}
+\item{n_grid}{Grid size of the added variable plot.}
 
-\item{ylim}{Limit of the y-axis}
+\item{ylim}{Limit of the y-axis.}
 
-\item{ylab}{Title of the y-axis}
+\item{ylab}{Title of the y-axis.}
 
-\item{plot_lab}{Plot the performance of marginal function on the introduced data}
+\item{plot_lab}{Plot the performance of marginal function on the introduced data. By default this is false as it
+is only about the marginal of that plot it says nothing about the the actual performance. However, it is a useful
+personal diagnostic to follow upon training, validation and true testing.}
 
-\item{lab_x}{Position of the label on the x-axis}
+\item{lab_x}{Position of the label on the x-axis.}
 
-\item{lab_y}{Position of the label on the y-axis}
+\item{lab_y}{Position of the label on the y-axis.}
 
-\item{round_lab}{Rounding the numbers in the label}
+\item{round_lab}{Rounding the numbers in the label.}
 
-\item{lab_size}{Size of the label}
+\item{lab_size}{Size of the label.}
 
-\item{lwd_exp}{Line width of the expected value}
+\item{lwd_exp}{Line width of the expected value.}
 
-\item{lwd_col}{Colour of the expected value}
+\item{lwd_col}{Colour of the expected value.}
 
-\item{size_title}{Title size of the y-axis label}
+\item{size_title}{Title size of the y-axis label.}
 
-\item{size_text}{Text size of the title}
+\item{size_text}{Text size of the title.}
 
-\item{int_col}{Colour of the credibility intervals around the expected value}
+\item{int_col}{Colour of the credibility intervals around the expected value.}
 
-\item{int_alpha}{Transparency of the credibility intervals around the expected value}
+\item{int_alpha}{Transparency of the credibility intervals around the expected value.}
 
-\item{pt_alpha}{Transparency of the points in the plot}
+\item{pt_alpha}{Transparency of the points in the plot.}
+
+\item{seed}{Seed value 123.}
 }
 \description{
 This is essentially an added variable plot. It displays the marginal relation of the

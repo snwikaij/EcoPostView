@@ -1,19 +1,19 @@
 #' Build the foundational Posterior Predictive Meta-analytic Network (PPMN)
 #'
-#' @param formula An list of expressions that defines the network structure
-#' @param data A list with estimates and standard errors to be synthesized
-#' @param txt_size Size of the text with a visualization of the graph
-#' @param vertex_size Diameter of the vertices in the DAG
-#' @param vertex_width Width of the variable vertices in the Bipartite graph
-#' @param vertex_height Height of the variable vertices in the Bipartite graph
-#' @param fun_width Width of the vertices representing the edge-functions in the Bipartite graph
-#' @param fun_height Height of the vertices representing the edge-functions in the Bipartite graph
-#' @param fun_lwd Width of the edge-function vetices
-#' @param vertex_lwd Width of the outlines variable vertices
-#' @param arrow_size Size of the arrow lines
-#' @param arrow_offset Distance of the arrows from the vertices
-#' @param layout_type Type of layout
-#' @param circular Circular layout or not (default circular = FALSE)
+#' @param formula An list of expressions that defines the network structure.
+#' @param data A list with estimates and standard errors to be synthesized.
+#' @param txt_size Size of the text with a visualization of the graph.
+#' @param vertex_size Diameter of the vertices in the DAG.
+#' @param vertex_width Width of the variable vertices in the Bipartite graph.
+#' @param vertex_height Height of the variable vertices in the Bipartite graph.
+#' @param fun_width Width of the vertices representing the edge functions in the Bipartite graph.
+#' @param fun_height Height of the vertices representing the edge functions in the Bipartite graph.
+#' @param fun_lwd Width of the edge function vertices.
+#' @param vertex_lwd Width of the outlines variable vertices.
+#' @param arrow_size Size of the arrow lines.
+#' @param arrow_offset Distance of the arrows from the vertices.
+#' @param layout_type Type of layout.
+#' @param circular Circular layout or not (default circular = FALSE).
 #'
 #' @importFrom igraph V
 #'

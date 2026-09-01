@@ -22,33 +22,33 @@ build_ppmn(
 )
 }
 \arguments{
-\item{formula}{An list of expressions that defines the network structure}
+\item{formula}{An list of expressions that defines the network structure.}
 
-\item{data}{A list with estimates and standard errors to be synthesized}
+\item{data}{A list with estimates and standard errors to be synthesized.}
 
-\item{txt_size}{Size of the text with a visualization of the graph}
+\item{txt_size}{Size of the text with a visualization of the graph.}
 
-\item{vertex_size}{Diameter of the vertices in the DAG}
+\item{vertex_size}{Diameter of the vertices in the DAG.}
 
-\item{vertex_width}{Width of the variable vertices in the Bipartite graph}
+\item{vertex_width}{Width of the variable vertices in the Bipartite graph.}
 
-\item{vertex_height}{Height of the variable vertices in the Bipartite graph}
+\item{vertex_height}{Height of the variable vertices in the Bipartite graph.}
 
-\item{fun_width}{Width of the vertices representing the edge-functions in the Bipartite graph}
+\item{fun_width}{Width of the vertices representing the edge functions in the Bipartite graph.}
 
-\item{fun_height}{Height of the vertices representing the edge-functions in the Bipartite graph}
+\item{fun_height}{Height of the vertices representing the edge functions in the Bipartite graph.}
 
-\item{fun_lwd}{Width of the edge-function vetices}
+\item{fun_lwd}{Width of the edge function vertices.}
 
-\item{vertex_lwd}{Width of the outlines variable vertices}
+\item{vertex_lwd}{Width of the outlines variable vertices.}
 
-\item{arrow_size}{Size of the arrow lines}
+\item{arrow_size}{Size of the arrow lines.}
 
-\item{arrow_offset}{Distance of the arrows from the vertices}
+\item{arrow_offset}{Distance of the arrows from the vertices.}
 
-\item{layout_type}{Type of layout}
+\item{layout_type}{Type of layout.}
 
-\item{circular}{Circular layout or not (default circular = FALSE)}
+\item{circular}{Circular layout or not (default circular = FALSE).}
 }
 \description{
 Build the foundational Posterior Predictive Meta-analytic Network (PPMN)

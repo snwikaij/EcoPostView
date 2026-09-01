@@ -4,16 +4,18 @@
 \alias{predict_ppmn}
 \title{Predict function for a PPMN object}
 \usage{
-predict_ppmn(object, new_data, nsim = 1000, print_drop = FALSE)
+predict_ppmn(object, new_data, nsim = 1000, print_drop = FALSE, seed = 123)
 }
 \arguments{
-\item{object}{A foundational or updated PPMN}
+\item{object}{A foundational or updated PPMN.}
 
-\item{new_data}{New data for prediction}
+\item{new_data}{New data for prediction.}
 
-\item{nsim}{Number of simulations}
+\item{nsim}{Number of simulations.}
 
-\item{print_drop}{Display the simulation progress (default print_drop = FALSE)}
+\item{print_drop}{Display the simulation progress (default print_drop = FALSE).}
+
+\item{seed}{Seed value 123.}
 }
 \description{
 Predict function for a PPMN object

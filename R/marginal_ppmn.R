@@ -1,25 +1,28 @@
-#' Plots the marginal expectations of each edge-function with credibility intervals
+#' Plots the marginal expectations of each edge function with credibility intervals
 #'
-#' @param object A foundational or updated PPMN
-#' @param response The dependent (response) variable to display
-#' @param data Data that contains x and y coordinates (points) to plot
-#' @param level Credibility level (default level = 0.9)
-#' @param nsim Number of simulations
-#' @param n_grid Grid size of the added variable plot
-#' @param ylim Limit of the y-axis
-#' @param ylab Title of the y-axis
-#' @param plot_lab Plot the performance of marginal function on the introduced data
-#' @param lab_x Position of the label on the x-axis
-#' @param lab_y Position of the label on the y-axis
-#' @param round_lab Rounding the numbers in the label
-#' @param lab_size Size of the label
-#' @param lwd_exp Line width of the expected value
-#' @param lwd_col Colour of the expected value
-#' @param size_title Title size of the y-axis label
-#' @param size_text Text size of the title
-#' @param int_col Colour of the credibility intervals around the expected value
-#' @param int_alpha Transparency of the credibility intervals around the expected value
-#' @param pt_alpha Transparency of the points in the plot
+#' @param object A foundational or updated PPMN wich will be used for predictions.
+#' @param response The dependent (response) variable to display.
+#' @param data Data that contains x and y coordinates (points) to plot.
+#' @param level Credibility level (default level = 0.9).
+#' @param nsim Number of simulations to construct the intervals.
+#' @param n_grid Grid size of the added variable plot.
+#' @param ylim Limit of the y-axis.
+#' @param ylab Title of the y-axis.
+#' @param plot_lab Plot the performance of marginal function on the introduced data. By default this is false as it
+#' is only about the marginal of that plot it says nothing about the the actual performance. However, it is a useful
+#' personal diagnostic to follow upon training, validation and true testing.
+#' @param lab_x Position of the label on the x-axis.
+#' @param lab_y Position of the label on the y-axis.
+#' @param round_lab Rounding the numbers in the label.
+#' @param lab_size Size of the label.
+#' @param lwd_exp Line width of the expected value.
+#' @param lwd_col Colour of the expected value.
+#' @param size_title Title size of the y-axis label.
+#' @param size_text Text size of the title.
+#' @param int_col Colour of the credibility intervals around the expected value.
+#' @param int_alpha Transparency of the credibility intervals around the expected value.
+#' @param pt_alpha Transparency of the points in the plot.
+#' @param seed Seed value 123.
 #'
 #' @description
 #' This is essentially an added variable plot. It displays the marginal relation of the
@@ -35,7 +38,9 @@ marginal_ppmn <- function(object, response, data,
                           level = 0.9, nsim = 1000, n_grid = 100,
                           ylim=NULL, ylab=NULL, plot_lab = F, lab_x=0.6, lab_y=0.85, round_lab=1,
                           lab_size=3.5, lwd_exp = 0.8, lwd_col="dodgerblue4", size_title=8, size_text=8,
-                          int_col = "dodgerblue3", int_alpha=0.3, pt_alpha = 0.25){
+                          int_col = "dodgerblue3", int_alpha=0.3, pt_alpha = 0.25, seed = 123){
+
+  set.seed(seed)
 
   g          <- object$Structure$exec_dag$graph
 

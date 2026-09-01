@@ -9,35 +9,48 @@ update_ppmn(
   new_data,
   nsim = 3000,
   level = 0.9,
-  kl_frac = NULL,
-  mad_constant = 1,
-  seed = 123,
+  method = "iter",
+  up_strenght = 0.975,
   max_lambda = 1000,
+  mad_constant = 1,
   covar = F,
-  print_progress = F
+  print_progress = F,
+  seed = 123
 )
 }
 \arguments{
-\item{object}{A foundational or updated PPMN}
+\item{object}{A foundational or updated PPMN.}
 
-\item{new_data}{New dataset with all root nodes and least one child node present}
+\item{new_data}{New dataset with all root vertices and least one child vertex present.}
 
-\item{nsim}{Number of simulations needed for updating}
+\item{nsim}{Number of simulations used for updating.}
 
-\item{level}{Credibility level (default level = 0.9)}
+\item{level}{Credibility level (default level = 0.9).}
 
-\item{kl_frac}{The strength of the update can be derived from the Kullenback-Leiber divergence applied over the number of simulations (default kl_frac = NULL)}
+\item{method}{The method being used to set the updating strength of the model. The default
+method is 'iter', which iteratively increases the tempering value lambda along the generalized posterior to
+concentrate the the samples. It stops this process the moment a particular percentage of this update is achieved.
+By default this percentage is set at 97.5\% via the argument 'up_strength' (update strength). The other method
+'conc' uses the Kullenback-Leibler divergence applied over the number of simulations to express the concentration
+strength relative to no change. Also here the default of the update strength is 97.5\%.}
 
-\item{mad_constant}{the constant that scale the Median Absolute Deviation (default mda_constant = 1)}
+\item{max_lambda}{Maximum lambda that can be set for generalized Bayesian updating (default max_lambda = 1000).}
 
-\item{seed}{Seed value 123}
+\item{mad_constant}{the constant that scale the Median Absolute Deviation for child vertices
+with a continues response (default mda_constant = 1).}
 
-\item{max_lambda}{Maximum Lambda that can be set for Generalized Bayesian Updating (default max_lambda = 1000)}
+\item{covar}{Covariance matrix that is calculated between model parameters (default covar = FALSE). This is still
+experimental. It weights the obtained lambdas per variable vertex and derives and overall weight.}
 
-\item{covar}{Covariance matrix that is calculated between model parameters (default covar = FALSE)}
+\item{print_progress}{Progress report during updating.}
 
-\item{print_progress}{Progress report during updating}
+\item{seed}{Seed value 123.}
+
+\item{up_strength}{The fraction of information that is allowed to concentrate in the generalized posterior.}
 }
 \description{
-Update PPMN function
+The updating function uses loss-based Generalized Bayesian Updating (GBU) to update the prior to a generalized
+posterior (often called GIBBS posterior). In simplicity it simulates parameters (particles) from prior model
+These particles are used in a function to predict. Each prediction the mismatch with the data (loss) is calculated.
+To updated the prior these losses each particles is then weighted inversely relative to the losses.
 }

@@ -1,28 +1,45 @@
 #' Root estimation function
 #'
-#' @param object A foundational or updated PPMN
-#' @param child The name of the child vertex observed in the network
-#' @param target_value The value of the child vertex observed in the network
-#' @param prior A data frame of value describing the prior values in the
-#' root vertices
-#' @param level Credibility level (default level = 0.9)
+#' @param object A foundational or updated PPMN.
+#' @param child The name of the child vertex observed in the network.
+#' @param target_value The value of the child vertex observed in the network you want to infer
+#' the root values associated to.
+#' @param prior A data frame of values describing the prior values in the
+#' root vertices. These need to be generated manual so the user is completely free what shape
+#' the prior can have and is not restricted to a conjugated prior.
+#' @param level Credibility level (default level = 0.9).
+#' @param line_col_post The colour of the generalized posterior line.
+#' @param line_col_prior The colour of the prior line.
+#' @param lwd Line width of the generalized posterior and prior
 #' @param plot_lab Plots the point estimate (median) and standard error (se)
-#' in the figure
-#' @param lab_x Position of the label in percentage of the x-axis
-#' @param lab_y Position of the label in percentage of the y-axis
-#' @param round_lab Rounding the numbers in the label
-#' @param lab_size Size of the label
+#' in the figure. It is by default false, perhaps it is less aesthetically appealing (?).
+#' @param lab_x Position of the label in percentage of the x-axis.
+#' @param lab_y Position of the label in percentage of the y-axis.
+#' @param round_lab Rounding the numbers in the label. Provide a number
+#' so it rounds the digits behind the comma.
+#' @param lab_size Size of the symbols within the label.
 #' @param kde_method The type of kernel density method (default kde_method = Gaussian)
-#' can be Gaussian or Gamma
-#' @param kde_adjust Adjustment value of the kernel bandwidth (default kde_adjust = 1)
+#' can be Gaussian or Gamma. The Gaussian kernal moves <0 when this is technically not possible.
+#' This is not an issue for the estimated results, but the visual display of it. Therefore a heuristically
+#' Created kernel method using the Gamm distribution was created.
+#' @param kde_adjust Adjustment value of the kernel bandwidth (default kde_adjust = 1; also see ?density).
 #' @param kl_frac The strength of the update can be derived from the Kullenback-Leiber
 #' divergence applied over the number of simulations (default kl_frac = 0.9) smaller
-#' values mean less precision and broader intervals
+#' values mean less precision and broader intervals.
+#' @param seed Seed value 123.
+#'
+#' @description
+#' A comparatively heuristic method that is strongly dependent on the choice of the priors. Proper priors appoint
+#' neglectable weights to completely unrealistic values. For example, it is highly implausible global average surface water
+#' temperatures <0 or >50 degrees Celsius. At 0 it is not water but ice, and >50 it is either a hot-spring, desert stream,
+#' soon to evaporate or climate change has run its course and there is no one to describe and analyse these patterns anymore.
 #'
 #' @export
 root_est <- function(object, child = NULL, target_value = NULL, prior = NULL, level = 0.9,
+                     line_col_post="dodgerblue4", line_col_prior="orange2", lwd=0.9,
                      plot_lab = F, lab_x=0.75, lab_y=0.75, round_lab=1, lab_size=3.5,
-                     kde_method = "Gaussian", kde_adjust = 1, kl_frac = 0.9){
+                     kde_method = "Gaussian", kde_adjust = 1, kl_frac = 0.95,
+                     seed=123){
 
   if(level>0.99999){stop("level cannot be larger than .99999")}
   if(level<0.00001){stop("level cannot be smaller than .00001")}
@@ -97,7 +114,7 @@ root_est <- function(object, child = NULL, target_value = NULL, prior = NULL, le
   }
 
   #density curves
-  w_density <- function(x, w, adjust = kde_adjust, eps,
+  w_density <- function(x, w, adjust = kde_adjust,
                         kde_method = c("Gaussian", "Gamma"),
                         n_grid = 512) {
 
@@ -147,7 +164,6 @@ root_est <- function(object, child = NULL, target_value = NULL, prior = NULL, le
   kl_optim <- function(lambda, loss, kl_target){
 
     S       <- length(loss)
-    eps     <- .Machine$double.eps
     a       <- -lambda*loss
     a       <- a-max(a)
     w1      <- exp(a)
@@ -161,7 +177,7 @@ root_est <- function(object, child = NULL, target_value = NULL, prior = NULL, le
     f0    <- kl_optim(0, loss, kl_target)
     f_up  <- kl_optim(upper, loss, kl_target)
 
-    if (!is.finite(f_up) || f_up<0){return(upper)}
+    if(!is.finite(f_up)||f_up<0){return(upper)}
 
     uniroot(kl_optim, interval=c(0, upper), loss=loss, kl_target=kl_target)$root}
 
@@ -207,11 +223,11 @@ root_est <- function(object, child = NULL, target_value = NULL, prior = NULL, le
     se   <- sqrt(sum(w * (post_vals - mu)^2))
     llul <- w_hdi(post_vals, w, level)
 
-    prior_den      <- w_density(post_vals, rep(1 / length(w), length(w)), kde_method=kde_method, adjust = kde_adjust, eps=eps)
+    prior_den      <- w_density(post_vals, rep(1 / length(w), length(w)), kde_method=kde_method, adjust = kde_adjust)
     prior_den$type <- "Prior"
 
-    post_den       <- w_density(post_vals, w,  kde_method=kde_method, adjust = kde_adjust, eps=eps)
-    post_den$type  <- "Posterior"
+    post_den       <- w_density(post_vals, w,  kde_method=kde_method, adjust = kde_adjust)
+    post_den$type  <- "Generalized posterior"
 
     summary[[r]]   <- data.frame(root = r, mu = mu, med = med, se = se, ll= llul[1], ul = llul[2])
 
@@ -223,15 +239,22 @@ root_est <- function(object, child = NULL, target_value = NULL, prior = NULL, le
       plot_lab_txt <- NULL
     }
 
-    plot_df <- rbind(prior_den, post_den)
+    #plot_df <- rbind(prior_den, post_den)
 
-    plots[[r]] <-ggplot2::ggplot(plot_df,
-                                 ggplot2::aes(x, y, col = type)) +
+    plots[[r]] <-ggplot2::ggplot() +
       plot_lab_txt+
-      ggplot2::geom_line(linewidth = 0.9) +
+      ggplot2::geom_line(
+        data = prior_den,
+        ggplot2::aes(x, y, col = "Prior"),
+        linewidth = 0.9, inherit.aes = FALSE) +
+      ggplot2::geom_line(
+        data = post_den,
+        ggplot2::aes(x, y, col = "Generalized posterior"),
+        linewidth = 0.9, inherit.aes = FALSE) +
       ggplot2::theme_classic() +
       ggplot2::labs(x = r, y = "Scaled probability density", col = NULL) +
-      ggplot2::scale_color_manual(values = c("Posterior" = "tomato3", "Prior" = "dodgerblue")) +
+      ggplot2::scale_color_manual(values = c("Generalized posterior" = line_col_post, "Prior" = line_col_prior),
+                                  breaks = c("Generalized posterior", "Prior")) +
       ggplot2::theme(
         legend.position = "bottom",
         axis.title.y = ggplot2::element_text(size = 12),
@@ -240,13 +263,13 @@ root_est <- function(object, child = NULL, target_value = NULL, prior = NULL, le
         axis.ticks.y = ggplot2::element_blank())+
       ggplot2::geom_point(
         data = summary[[r]],
-        ggplot2::aes(x = mu, y = 0),
-        inherit.aes = FALSE,
+        ggplot2::aes(x = mu, y = -0.05),
+        inherit.aes = FALSE, col = line_col_post,
         size = 2)+
       ggplot2::geom_errorbarh(
         data = summary[[r]],
-        ggplot2::aes(y = 0, xmin = ll, xmax = ul),
-        inherit.aes = FALSE,
+        ggplot2::aes(y = -0.05, xmin = ll, xmax = ul),
+        inherit.aes = FALSE, col = line_col_post,
         width = 0)}
 
   list(

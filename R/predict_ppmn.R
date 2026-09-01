@@ -1,13 +1,16 @@
 #' Predict function for a PPMN object
 #'
-#' @param object A foundational or updated PPMN
-#' @param new_data New data for prediction
-#' @param nsim Number of simulations
-#' @param print_drop Display the simulation progress (default print_drop = FALSE)
+#' @param object A foundational or updated PPMN.
+#' @param new_data New data for prediction.
+#' @param nsim Number of simulations.
+#' @param print_drop Display the simulation progress (default print_drop = FALSE).
+#' @param seed Seed value 123.
 #'
 #' @export
 predict_ppmn <- function(object, new_data, nsim = 1000,
-                         print_drop = FALSE) {
+                         print_drop = FALSE, seed = 123) {
+
+  set.seed(seed)
 
   input_values <- as.list(new_data)
   input_values <- input_values[object$Roots]

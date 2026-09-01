@@ -4,7 +4,14 @@
 \alias{disp_ppmn}
 \title{Displacement test for PPMN}
 \usage{
-disp_ppmn(object, new_data, nsim = 1000, level = 0.9, gd_display = F)
+disp_ppmn(
+  object,
+  new_data,
+  nsim = 3000,
+  level = 0.9,
+  gd_display = F,
+  seed = 123
+)
 }
 \arguments{
 \item{object}{A foundational or updated PPMN}
@@ -16,6 +23,8 @@ disp_ppmn(object, new_data, nsim = 1000, level = 0.9, gd_display = F)
 \item{level}{Credibility level (default level = 0.9)}
 
 \item{gd_display}{Display the Generalized Displacement (GD) in the name}
+
+\item{seed}{Seed value 123.}
 }
 \description{
 Displacement test for PPMN

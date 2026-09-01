@@ -5,13 +5,17 @@
 #' @param nsim Number of simulations needed for updating
 #' @param level Credibility level (default level = 0.9)
 #' @param gd_display Display the Generalized Displacement (GD) in the name
+#' @param seed Seed value 123.
 #'
 #' @export
-disp_ppmn <- function(object, new_data, nsim=1000, level=0.9, gd_display=F){
+disp_ppmn <- function(object, new_data, nsim=3000, level=0.9, gd_display=F, seed=123){
 
   pred1    <- predict_ppmn(object, new_data, nsim = nsim)
-  ppmn_100 <- update_ppmn(object, kl_frac = .99, new_data, nsim=nsim)
+  ppmn_100 <- update_ppmn(object, up_strenght = .9999, method = "iter", new_data, nsim=nsim)
   pred_100 <- predict_ppmn(ppmn_100, new_data, nsim = nsim)
+
+  #set seed
+  set.seed(seed)
 
   #select predicted nodes
   pred_nodes_all <- setdiff(names(pred1$Variance), pred1$Roots)

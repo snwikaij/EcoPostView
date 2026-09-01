@@ -15,19 +15,19 @@ pred_fit(
 )
 }
 \arguments{
-\item{object}{A foundational or updated PPMN}
+\item{object}{A foundational or updated PPMN.}
 
-\item{new_data}{New dataset with all root nodes and least one child node present}
+\item{new_data}{New dataset with all vertices that are roots and least one child.}
 
-\item{nsim}{Number of simulations}
+\item{nsim}{The number of simulations.}
 
 \item{level}{Credibility level (default level = 0.9)}
 
-\item{rotate_x}{The angle to rotate the variable names on x-axis}
+\item{rotate_x}{The angle to rotate the variable names on x-axis.}
 
-\item{hjust}{A number determining the height of the variable names on the x-axis}
+\item{hjust}{A number determining the height of the variable names on the x-axis.}
 
-\item{seed}{Seed value 123}
+\item{seed}{Seed value 123.}
 }
 \description{
 Predictive fit function to assess performance

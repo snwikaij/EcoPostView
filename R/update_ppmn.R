@@ -1,28 +1,45 @@
 #' Update PPMN function
 #'
-#' @param object A foundational or updated PPMN
-#' @param new_data New dataset with all root nodes and least one child node present
-#' @param nsim Number of simulations needed for updating
-#' @param level Credibility level (default level = 0.9)
-#' @param kl_frac The strength of the update can be derived from the Kullenback-Leiber divergence applied over the number of simulations (default kl_frac = NULL)
-#' @param mad_constant the constant that scale the Median Absolute Deviation (default mda_constant = 1)
-#' @param seed Seed value 123
-#' @param max_lambda Maximum Lambda that can be set for Generalized Bayesian Updating (default max_lambda = 1000)
-#' @param covar Covariance matrix that is calculated between model parameters (default covar = FALSE)
-#' @param print_progress Progress report during updating
+#' @param object A foundational or updated PPMN.
+#' @param new_data New dataset with all root vertices and least one child vertex present.
+#' @param nsim Number of simulations used for updating.
+#' @param level Credibility level (default level = 0.9).
+#' @param method The method being used to set the updating strength of the model. The default
+#' method is 'kernel', The other method 'manual' uses the Kullenback-Leibler divergence applied
+#' over the number of simulations to express the concentration strength relative to no change relative to the prior.
+#' Here the default of the update strength is 95%.
+#' @param max_lambda Maximum lambda that can be set for Generalized Bayesian Updating (default max_lambda = 1000).
+#' @param up_strength The fraction of information that is allowed to concentrate in the generalized posterior
+#'  when using the method 'manual'.
+#' @param max_lambda Maximum lambda that can be set for generalized Bayesian updating (default max_lambda = 1000).
+#' @param mad_constant the constant that scale the Median Absolute Deviation for child vertices
+#' with a continues response (default mda_constant = 1).
+#' @param covar Covariance matrix that is calculated between model parameters (default covar = FALSE). This is still
+#' experimental. It weights the obtained lambdas per variable vertex and derives and overall weight.
+#' @param print_progress Progress report during updating.
+#' @param seed Seed value 123.
+#'
+#' @description
+#' The updating function uses loss-based Generalized Bayesian Updating (GBU) to update the prior to a generalized
+#' posterior (often called GIBBS posterior). In simplicity it simulates parameters (particles) from prior model
+#' These particles are used in a function to predict. Each prediction the mismatch with the data (loss) is calculated.
+#' To updated the prior these losses each particles is then weighted inversely relative to the losses.
 #'
 #' @export
 update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
-                        kl_frac = NULL, mad_constant = 1, seed = 123,
-                        max_lambda=1000, covar = F, print_progress = F){
+                        method = "kernel", up_strenght = 0.95, max_lambda=1000,
+                        mad_constant = 1, covar = F, print_progress = F, seed = 123){
 
   if(nsim<1){stop("number of simulations cannot be smaller than 1")}
   if(level>0.99999){stop("level cannot be larger than .99999")}
   if(level<0.00001){stop("level cannot be smaller than .00001")}
-  if(!is.null(kl_frac)){
-    if(kl_frac>1){stop("update fraction cannot be larger than 1")}
-    if(kl_frac<0){stop("update fraction cannot be smaller than 0")}}
+  if(!is.null(up_strenght)){
+    if(up_strenght>1){stop("update fraction cannot be larger than 1")}
+    if(up_strenght<0){stop("update fraction cannot be smaller than 0")}}
   if(mad_constant<0.01){stop("mad_constant cannot be smaller than 0.01")}
+
+  #set seed
+  set.seed(seed)
 
   #constant
   eps <- .Machine$double.eps
@@ -58,13 +75,12 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   x_obs <- as.matrix(new_data)
 
   #Make predictions
-  set.seed(seed)
   preds <- predict_ppmn(object, new_data, nsim = nsim)
 
-  #select predicted nodes
+  #select predicted vertices
   pred_nodes_all <- setdiff(names(preds$Variance), preds$Roots)
 
-  #select observed nodes/variables
+  #select observed vertices/variables
   obs_nodes <- intersect(colnames(x_obs), pred_nodes_all)
 
   if(length(obs_nodes) == 0){stop("No observed (non-root) nodes in new_data match model predicted nodes")}
@@ -99,31 +115,36 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   detect_count <- function(x){x <- na.omit(x); length(x) > 0 && all(x >= 0) && all(abs(x - round(x)) < eps)}
 
   #proportional data
-  detect_beta <- function(x, eps){x <- na.omit(x); if (length(x) == 0){return(FALSE)}; in_range <- all(x >= 0 & x <= 1); many_unique <- length(unique(x)) > 2; in_range && many_unique}
+  detect_beta <- function(x){x <- na.omit(x); if (length(x) == 0){return(FALSE)}; in_range <- all(x >= 0 & x <= 1); many_unique <- length(unique(x)) > 2; in_range && many_unique}
+
+  #binary/prop log loss
+  logistic_loss <- function(y_raw, y_hat){
+
+    y_hat <- pmin(pmax(y_hat, eps), 1-eps)
+    l <- -(y_raw*log(y_hat)+(1-y_raw)*log(1-y_hat))
+
+    #if prop
+    mid <- which(is.finite(y_raw) &y_raw > 0 & y_raw < 1)
+    l[mid] <- l[mid]+y_raw[mid]*log(y_raw[mid])+(1-y_raw[mid])*log(1-y_raw[mid])
+
+    return(l)}
 
   #transformation function
-  transform <- function(y_raw, y_hat, eps, MAD=NULL){
+  transform <- function(y_raw, y_hat, MAD=NULL){
 
     if(!is.null(MAD)){
-
-      ##############
-      #Some log fun#
-      ##############
-
-      #binary log loss
-      logistic_loss <- function(y_raw, y_hat, eps){y_hat <- pmin(pmax(y_hat, eps), 1-eps); -(y_raw*log(y_hat)+(1-y_raw)*log(1-y_hat))}
 
       ######################
       #loss and resid funcs#
       ######################
 
-      if(detect_binary(y_raw) || detect_beta(y_raw)){
+      if(detect_binary(y_raw)||detect_beta(y_raw)){
         p_hat    <- pmin(pmax(y_hat, eps), 1-eps)
         r        <- (y_raw-p_hat)/sqrt(p_hat*(1-p_hat)+eps)
-        l        <- logistic_loss(y_raw, y_hat, eps)
+        l        <- logistic_loss(y_raw, y_hat)
       }else if(detect_count(y_raw)){
-        r        <- sqrt(y_raw+3/8)-sqrt(pmax(y_hat, eps)+3/8)
-        l        <- abs(r)
+        r        <- 2*(sqrt(y_raw+3/8)-sqrt(pmax(y_hat, eps)+3/8))
+        l        <- r^2
       }else{
         if(is.null(MAD)){"why is MAD  null?"}
         r        <- (y_raw-y_hat)/MAD
@@ -145,19 +166,19 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
 
     }else{
 
-      if(detect_binary(y_raw) || detect_beta(y_raw)){
+      if(detect_binary(y_raw)||detect_beta(y_raw)){
         p_hat    <- pmin(pmax(y_hat, eps), 1-eps)
         r        <- (y_raw-p_hat)/sqrt(p_hat*(1-p_hat)+eps)
       }else if(detect_count(y_raw)){
-        r <- sqrt(y_raw+3/8)-sqrt(pmax(y_hat, eps)+3/8)
+        r        <- 2*(sqrt(y_raw+3/8)-sqrt(pmax(y_hat, eps)+3/8))
       }else{
         if(is.null(MAD)){stop("why is MAD  null?")}
-        r <- (y_raw-y_hat)/MAD}
+        r        <- (y_raw-y_hat)/MAD}
 
       return(r)}}
 
   #KL optimizer function
-  kl_optim  <- function(lambda, loss, kl_target, eps){
+  kl_optim  <- function(lambda, loss, kl_target){
 
     S       <- length(loss)
     a       <- -lambda*loss
@@ -168,116 +189,106 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
     sum(weights*log(pmax(weights, eps)))+log(S)-kl_target}
 
   #KL stop function
-  lambda_kl <- function(loss, kl_target, eps, upper = max_lambda){
+  lambda_kl <- function(loss, kl_target, upper = max_lambda){
 
-    f0    <- kl_optim(0, loss, kl_target, eps)
-    f_up  <- kl_optim(upper, loss, kl_target, eps)
+    f0    <- kl_optim(0, loss, kl_target)
+    f_up  <- kl_optim(upper, loss, kl_target)
 
     if (!is.finite(f_up) || f_up<0){return(upper)}
 
-    uniroot(kl_optim, interval=c(0, upper), loss=loss, kl_target=kl_target, eps=eps)$root}
+    uniroot(kl_optim, interval=c(0, upper), loss=loss, kl_target=kl_target)$root}
 
   #stable weights to prevent underflow
-  stable_weights <- function(loss, lambda, eps){
+  stable_weights <- function(loss, lambda){
 
     a <- -lambda * loss
     a <- a-max(a, na.rm = TRUE)
     w <- exp(a)
     w/sum(w)}
 
-  #Calibrator stuff
-  lambda_calibrate <- function(loss, y_obs, y_sim, eps, max_lambda, family){
+  #calibrator stuff kl
+  kl_calibrate <- function(r_data, r_prior,
+                           n_boot = 2000, n_grid){
 
-    #remove observations that are  missing
-    ok_obs <- is.finite(y_obs)
-    y_obs  <- y_obs[ok_obs]
-    y_sim  <- y_sim[ok_obs, , drop = FALSE]
+    r_data  <- as.matrix(r_data)
+    r_prior <- as.matrix(r_prior)
 
-    #Pprotect against a non-finite simulation loss
-    bad_loss <- !is.finite(loss)
+    #remove inf and NA
+    keep_i <- apply(r_data,1, function(x) any(is.finite(x)))
 
-    if(any(bad_loss)){
-      finite_loss <- loss[is.finite(loss)]
+    r_data  <- r_data[keep_i, , drop = FALSE]
+    r_prior <- r_prior[keep_i, , drop = FALSE]
 
-      cap_loss <- if(length(finite_loss)){
-        max(finite_loss)
-      }else{
-        1
-      }
+    #length for booty
+    n <- nrow(r_data)
 
-      loss[bad_loss] <- cap_loss
-    }
+    #resid data
+    rd <- as.numeric(r_data)
+    rd <- rd[is.finite(rd)]
 
-    score <- function(lambda){
+    #resid prior
+    rp <- as.numeric(r_prior)
+    rp <- rp[is.finite(rp)]
 
-      w <- stable_weights(loss, lambda, eps)
+    #resid data kernel bandwidth
+    bw_data <- density(rd, kernel = "gaussian",bw = "nrd0")$bw
 
-      if(any(!is.finite(w)) || sum(w) <=0){return(.Machine$double.xmax)}
+    # Sampling from a Gaussian KDE:
+    # draw one observed residual and add N(0, bw^2)
+    r_boot <- sample(rd, size=n*n_boot, replace=T)
 
-      y_pred <- apply(y_sim, 1, function(y){
+    #add some minor offset/noise
+    r_boot <- r_boot+rnorm(n*n_boot, mean=0,sd=bw_data)
 
-        ok <- is.finite(y)
+    #throw in matrix
+    r_boot <- matrix(r_boot, nrow=n, ncol=n_boot)
 
-        if(!any(ok)){return(NA_real_)}
+    #distribution of mean
+    mean_resid_boot <- colMeans(r_boot, na.rm=T)
 
-        #where prediction is NA set 0
-        ww <- w
-        ww[!ok] <- 0
-        ww <- ww/sum(ww)
+    #pseudo-likelihood kernel bandwidth
+    bw_data_mean <- density(mean_resid_boot, kernel = "gaussian", bw = "nrd0")$bw
 
-        sum(y[ok] * ww[ok])})
+    #prior kernel bandwidth
+    bw_prior <- density(rp, kernel = "gaussian", bw = "nrd0")$bw
 
-      if(family %in% c("binary", "beta")){
-        p      <- pmin(pmax(y_pred, eps), 1-eps)
-        r_data <- (y_obs-p)/sqrt(p*(1-p)+eps)
+    ####################
+    #Grid approximation#
+    ####################
 
-        r_part <- apply(y_sim, 2, function(pj){
+    #grid lims
+    q_grid   <- quantile(c(mean_resid_boot, rp), c(0.01, 0.99),na.rm = TRUE)
 
-          pj <- pmin(pmax(pj, eps), 1-eps)
+    #kernels
+    kd_prior <- density(rp,kernel="gaussian", bw=bw_prior, n=n_grid, from=q_grid[1],to=q_grid[2])
+    kd_data <- density(mean_resid_boot, kernel="gaussian",bw = bw_data_mean, n=n_grid,from=q_grid[1],to=q_grid[2])
 
-          mean(
-            (y_obs-pj)/sqrt(pj*(1-pj)+eps),
-            na.rm = TRUE
-          )
-        })
+    #prob density
+    p_prior <- kd_prior$y
+    p_data  <- kd_data$y
 
-      }else if(family == "count"){
-        r_data <- sqrt(y_obs+3/8) - sqrt(pmax(y_pred, eps)+3/8)
+    #step size
+    grid <- kd_prior$x
+    dx   <- grid[2]-grid[1]
 
-        r_part <- apply(y_sim, 2, function(mu){
-        mean(sqrt(y_obs+3/8) - sqrt(pmax(mu, eps)+3/8), na.rm = TRUE)})
+    #normalize prob
+    p_prior <- p_prior/sum(p_prior*dx)
+    p_data  <- p_data/sum(p_data*dx)
 
-      }else{
-        r_data <- y_obs-y_pred
+    #get posterior on log scale
+    p_post <- pmax(p_prior, eps)*pmax(p_data, eps)
+    p_post <- p_post/max(p_post)
+    p_post <- p_post/sum(p_post*dx)
 
-        r_part <- apply(y_sim,2, function(mu){mean(y_obs-mu, na.rm = TRUE)})}
+    ###########################
+    #get KL of KL(post||prior)#
+    ###########################
 
-      r_data <- r_data[is.finite(r_data)]
+    KL_target <- sum(p_post*(log(p_post)-log(p_prior))*dx)
 
-      if(length(r_data) < 2){
-        return(.Machine$double.xmax)}
+    if(!is.finite(KL_target)||KL_target<0){KL_target <- 0}
 
-      se_data <- sd(r_data)/sqrt(length(r_data))
-
-      ok_r <- is.finite(r_part)
-
-      if(sum(ok_r) < 2){return(.Machine$double.xmax)}
-
-      ww <- w
-      ww[!ok_r] <- 0
-      ww <- ww/sum(ww)
-
-      mu_r <- sum(ww[ok_r] * r_part[ok_r])
-
-      sd_post <- sqrt(sum(ww[ok_r] * (r_part[ok_r]-mu_r)^2))
-      ESS     <- 1/sum(ww^2)
-
-      se_post <- sd_post/sqrt(ESS)
-      out    <- abs(se_post-se_data)
-
-      if(!is.finite(out)){.Machine$double.xmax}else{out}}
-
-    optimize(score,interval = c(0, max_lambda))$minimum}
+    KL_target}
 
   ############
   #null model#
@@ -288,7 +299,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
 
   for(i in seq_len(nsim)){xhat0_array[,,i] <- do.call(cbind, lapply(preds$Variance[obs_nodes], `[[`, i))}
 
-  y_hat0 <- apply(xhat0_array, c(1, 2), mean, na.rm = TRUE)
+  y_hat0 <- apply(xhat0_array, c(1, 2), median, na.rm = TRUE)
 
   ################
   #loss functions#
@@ -297,6 +308,9 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   #create templates for loss and residuals per simulation
   loss0_sim <- loss1_sim <- residual0_sim <- residual1_sim <- matrix(NA_real_, nrow = nsim, ncol = ncol(obs_mat),
                                                                      dimnames = list(NULL, colnames(obs_mat)))
+
+  residual0_array <- residual1_array <- array(NA_real_, dim = c(nrow(obs_mat),  ncol(obs_mat), nsim),
+                                              dimnames = list(NULL, colnames(obs_mat), NULL))
 
   for (i in seq_len(nsim)){
     if (print_progress) print(i)
@@ -316,14 +330,18 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
       y_raw  <- obs_mat[,j]
       y_hat  <- x_hat[,j]
 
-      list_transform1 <- transform(y_raw, y_hat, eps, MAD[j])
-      list_transform0 <- transform(y_hat, y_hat0[,j], eps, MAD[j])
+      #this is the loss and residuals derived from the data
+      list_transform1         <- transform(y_raw, y_hat, MAD[j])
+      loss1_sim[i,j]          <- median(list_transform1$loss)
+      residual1_sim[i,j]      <- median(list_transform1$residuals)
+      residual1_array[, j, i] <-list_transform1$residuals
 
-      loss1_sim[i,j]     <- median(list_transform1$loss)
-      residual1_sim[i,j] <- median(list_transform1$residuals)
+      #this is the loss and residuals derived from simply the prior predictions (no data involved)
+      list_transform0          <- transform(y_hat, y_hat0[,j], MAD[j])
+      loss0_sim[i,j]           <- median(list_transform0$loss)
+      residual0_sim[i,j]       <- median(list_transform0$residuals)
+      residual0_array[, j, i]  <- list_transform0$residuals
 
-      loss0_sim[i,j]     <- median(list_transform0$loss)
-      residual0_sim[i,j] <- median(list_transform0$residuals)
     }}
 
   #set inf or NA to max col
@@ -342,47 +360,28 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   #Set lambda GBU and derive weights for GBU#
   ###########################################
 
-  node_lambda <- lapply(seq_along(obs_nodes), function(i){
+  #kernel method
+  if(method == "kernel"){
+    kl_target <- sapply(seq_len(ncol(loss1_sim)), function(i){
+      kl_calibrate(r_data = residual1_array[, i, ],
+                   r_prior =residual0_array[, i, ],
+                   n_boot=2000, n_grid=3000)})
 
-    node  <- obs_nodes[i]
-
-    y_obs <- obs_mat[,i]
-
-    y_sim <- do.call(
-      cbind,
-      preds$Variance[[node]]
-    )
-
-    family <- if(detect_binary(y_obs)) {
-      "binary"
-    } else if(detect_beta(y_obs, eps)) {
-      "beta"
-    } else if(detect_count(y_obs)) {
-      "count"
-    } else {
-      "continuous"
-    }
-
-    lambda_calibrate(
-      loss = loss1_sim[, i],
-      y_obs = y_obs,
-      y_sim = y_sim,
-      eps = eps,
-      max_lambda = max_lambda,
-      family = family
-    )
-  })
-
-  #update kl_target
-  if(!is.null(kl_frac)){kl_target <- rep(log(1/(1-kl_frac)), ncol(residual1_sim))
-
-  node_lambda <- lapply(1:ncol(loss1_sim), function(i){
-    lambda_kl(loss1_sim[,i], kl_target[i], eps)})
-
+    #update kl_target manual
+  }else if(method == "manual"){
+    kl_target <- rep(log(1/(1-up_strenght)), ncol(residual1_sim))
+  }else{
+    stop("Not correct method choosen")
   }
 
+  node_lambda <- lapply(1:ncol(loss1_sim), function(i){
+    lambda_kl(loss1_sim[,i], kl_target[i])})
+
+  #set names
+  names(node_lambda) <- obs_nodes
+
   w_node <- lapply(1:ncol(loss1_sim), function(k){
-    w <- stable_weights(loss1_sim[,k], node_lambda[[k]], eps)})
+    w <- stable_weights(loss1_sim[,k], node_lambda[[k]])})
 
   #add names
   names(w_node) <- obs_nodes
@@ -407,7 +406,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   w_global <- exp(logw)
 
   #global weights
-  w_global <- w_global / sum(w_global)
+  w_global <- w_global/sum(w_global)
 
   #######################################
   #summarize all the nodes using weights#
@@ -515,7 +514,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   theta_var <- unlist(lapply(object$Parameters, function(e) {sapply(e, function(p) as.numeric(p["se"])^2)}))
 
   #protect agains se <= 0
-  theta_var[!is.finite(theta_var) | theta_var <= 0] <- eps
+  theta_var[!is.finite(theta_var) | theta_var < 1e-8] <- 1e-8
 
   Sigma_new           <- diag(theta_var)
   dimnames(Sigma_new) <- list(theta_names, theta_names)
@@ -524,7 +523,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
     rownames(sigma_weighted) <- theta_names
     colnames(sigma_weighted) <- theta_names
 
-    sigma_weighted[!is.finite(sigma_weighted)] <- 0
+    sigma_weighted[!is.finite(sigma_weighted)] <-  1e-8
     diag(sigma_weighted) <- pmax(diag(sigma_weighted), eps)
 
     R <- cov2cor(sigma_weighted)
@@ -566,12 +565,12 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
       p_hat    <- pmin(pmax(y_hat, eps), 1-eps)
       mat[, j] <- (y_raw-p_hat)/sqrt(p_hat*(1-p_hat)+eps)
 
-    }else if(detect_beta(y_raw, eps)){
+    }else if(detect_beta(y_raw)){
       p_hat    <- pmin(pmax(y_hat, eps), 1-eps)
       mat[, j] <- (y_raw-p_hat)/sqrt(p_hat*(1-p_hat)+eps)
 
     }else if(detect_count(y_raw)){
-      mat[, j] <- sqrt(y_raw+3/8)-sqrt(pmax(y_hat, eps)+3/8)
+      mat[, j] <- 2*(sqrt(y_raw+3/8)-sqrt(pmax(y_hat, eps)+3/8))
 
     }else{
       mat[, j] <- (y_raw-y_hat)
@@ -595,15 +594,11 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
     }
   }
 
-  #kl-divergence function
-  kl_div_fun <- function(w){kl <- sum(w * log((w + eps) / (1/nsim))); ifelse(kl<0,0,kl)}
+  res_medsd <- apply(mat, 2, function(x){c("median"=median(x, na.rm = T), "mu"=mean(x, na.rm = T))})
 
-  kl_node   <- apply(do.call(cbind, w_node), 2, kl_div_fun)
-  res_medsd <- apply(mat, 2, function(x) c("median"=median(x, na.rm = T),
-                                           "mu"=mean(x, na.rm = T)))
   #create labels
-  forlabel <- round(rbind(res_medsd, kl_node),2)
-  labels   <- apply(forlabel, 2, function(x) paste0("\nmedian=", x[1], "\nmu=", x[2], "\nKL=", x[3]))
+  forlabel <- round(res_medsd,2)
+  labels   <- apply(forlabel, 2, function(x) paste0("\nmedian=", x[1], "\nmu=", x[2]))
   labels   <- paste0(obs_nodes, labels)
 
   #create long df

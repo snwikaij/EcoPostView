@@ -7,14 +7,16 @@
 predict_edge(func, beta, trans, x)
 }
 \arguments{
-\item{func}{Name of the function}
+\item{func}{Name of the function.}
 
-\item{beta}{Parameters of the functions}
+\item{beta}{Parameters of the functions.}
 
-\item{trans}{Transformation type applied over all independent variables}
+\item{trans}{Transformation type applied over all independent variables.}
 
-\item{x}{matrix of independent variables}
+\item{x}{matrix of independent variables.}
 }
 \description{
-A generic function that defines and predicts with different functions
+This is a generic function only useful within the predict_ppmn function. It is used to propagate the
+predictions (information) through the network. It is used by me (or others) to include new functions that
+are use as edge function.
 }

@@ -1,12 +1,12 @@
 #' Predictive fit function to assess performance
 #'
-#' @param object  A foundational or updated PPMN
-#' @param new_data New dataset with all root nodes and least one child node present
-#' @param nsim Number of simulations
+#' @param object  A foundational or updated PPMN.
+#' @param new_data New dataset with all vertices that are roots and least one child.
+#' @param nsim The number of simulations.
 #' @param level Credibility level (default level = 0.9)
-#' @param rotate_x The angle to rotate the variable names on x-axis
-#' @param hjust A number determining the height of the variable names on the x-axis
-#' @param seed Seed value 123
+#' @param rotate_x The angle to rotate the variable names on x-axis.
+#' @param hjust A number determining the height of the variable names on the x-axis.
+#' @param seed Seed value 123.
 #'
 #' @export
 pred_fit <- function(object, new_data, nsim = 1000, level=0.9,
@@ -15,6 +15,9 @@ pred_fit <- function(object, new_data, nsim = 1000, level=0.9,
   if(nsim<1){stop("number of simulations cannot be smaller than 1")}
   if(level>0.99999){stop("level cannot be larger than .99999")}
   if(level<0.00001){stop("level cannot be smaller than .00001")}
+
+  #seed
+  set.seed(seed)
 
   #structure data based on execution order
   new_data <- new_data[, colnames(new_data) %in% object$Structure$exec_dag$order, drop = FALSE]
@@ -32,7 +35,6 @@ pred_fit <- function(object, new_data, nsim = 1000, level=0.9,
   x_obs <- as.matrix(new_data)
 
   #Make predictions
-  set.seed(seed)
   preds1 <- predict_ppmn(object, new_data, nsim = nsim)
 
   #select predicted nodes
@@ -91,14 +93,14 @@ pred_fit <- function(object, new_data, nsim = 1000, level=0.9,
                               ul = apply(pbal, 2, quantile, probs = 1 - (1 - level)/2, na.rm = TRUE)),2)
 
   mae_plot <- ggplot(mae_df, aes(x=rownames(mae_df), y=median))+
-    geom_point(pch=19, size=3)+xlab("Variables")+
+    geom_point()+xlab("Variables")+
     geom_errorbar(aes(ymin = ll, ymax = ul),
                   width = 0, linewidth = 0.5)+
-    theme_classic()+ylab("Standardized Residual Error (z)")+
+    theme_classic()+ylab("Standardized Residual Error")+
     geom_hline(yintercept = 0, lty=2, lwd=0.6, col="tomato3")
 
   bal_plot <- ggplot(pbal_df, aes(x=rownames(pbal_df), y=median))+
-    geom_point(pch=19, size=3)+
+    geom_point()+
     geom_errorbar(aes(ymin = ll, ymax = ul),
                   width = 0, linewidth = 0.5)+
     geom_hline(yintercept = 0.5, lwd=0.6, col="tomato3", lty=2)+
@@ -107,7 +109,7 @@ pred_fit <- function(object, new_data, nsim = 1000, level=0.9,
           axis.title.x = element_blank())
 
   r_plot <- ggplot(cors_df, aes(x=rownames(cors_df), y=median))+
-    geom_point(pch=19, size=3)+
+    geom_point()+
     geom_errorbar(aes(ymin = ll, ymax = ul),
                   width = 0, linewidth = 0.5)+
     geom_hline(yintercept = 0, lwd=0.6, col="tomato3", lty=2)+

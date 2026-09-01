@@ -1,9 +1,14 @@
 #' A generic function that defines and predicts with different functions
 #'
-#' @param func Name of the function
-#' @param beta Parameters of the functions
-#' @param trans Transformation type applied over all independent variables
-#' @param x matrix of independent variables
+#' @param func Name of the function.
+#' @param beta Parameters of the functions.
+#' @param trans Transformation type applied over all independent variables.
+#' @param x matrix of independent variables.
+#'
+#' @description
+#' This is a generic function only useful within the predict_ppmn function. It is used to propagate the
+#' predictions (information) through the network. It is used by me (or others) to include new functions that
+#' are use as edge function.
 #'
 #' @export
 predict_edge <- function(func, beta, trans, x){

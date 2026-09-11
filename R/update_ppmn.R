@@ -13,7 +13,7 @@
 #'  when using the method 'manual'.
 #' @param max_lambda Maximum lambda that can be set for generalized Bayesian updating (default max_lambda = 1000).
 #' @param mad_constant the constant that scale the Median Absolute Deviation for child vertices
-#' with a continues response (default mda_constant = 1).
+#' with a continues response (default mad_constant = 1).
 #' @param covar Covariance matrix that is calculated between model parameters (default covar = FALSE). This is still
 #' experimental. It weights the obtained lambdas per variable vertex and derives and overall weight.
 #' @param print_progress Progress report during updating.
@@ -27,15 +27,15 @@
 #'
 #' @export
 update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
-                        method = "kernel", up_strenght = 0.95, max_lambda=1000,
+                        method = "kernel", up_strength = 0.95, max_lambda=1000,
                         mad_constant = 1, covar = F, print_progress = F, seed = 123){
 
   if(nsim<1){stop("number of simulations cannot be smaller than 1")}
   if(level>0.99999){stop("level cannot be larger than .99999")}
   if(level<0.00001){stop("level cannot be smaller than .00001")}
-  if(!is.null(up_strenght)){
-    if(up_strenght>1){stop("update fraction cannot be larger than 1")}
-    if(up_strenght<0){stop("update fraction cannot be smaller than 0")}}
+  if(!is.null(up_strength)){
+    if(up_strength>1){stop("update fraction cannot be larger than 1")}
+    if(up_strength<0){stop("update fraction cannot be smaller than 0")}}
   if(mad_constant<0.01){stop("mad_constant cannot be smaller than 0.01")}
 
   #set seed
@@ -60,14 +60,14 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
     sapply(probs, function(p) x[which(cw >= p)[1]])}
 
   #structure data based on execution order
-  new_data <- new_data[, colnames(new_data) %in% object$Structure$exec_dag$order, drop = FALSE]
+  new_data <- new_data[, colnames(new_data) %in% object$Structure$exec_dag$order, drop = F]
 
   #keep rows with at least one finite entry
   keep     <- apply(new_data, 1, function(r) any(is.finite(as.numeric(r))))
-  new_data <- new_data[keep, , drop = FALSE]
+  new_data <- new_data[keep, , drop = F]
 
   #drop empty columns
-  new_data <- new_data[, apply(new_data, 2, function(x) any(is.finite(as.numeric(x)))), drop=FALSE]
+  new_data <- new_data[, apply(new_data, 2, function(x) any(is.finite(as.numeric(x)))), drop=F]
 
   if(nrow(new_data) == 0){stop("after filtering, new_data has 0 rows with finite values")}
 
@@ -90,7 +90,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   ###########################
 
   #pre-extract observed vectors for speed
-  obs_mat <- as.matrix(x_obs[, obs_nodes, drop = FALSE])
+  obs_mat <- as.matrix(x_obs[, obs_nodes, drop = F])
 
   #stack all residuals to derive center
   res_stack <- do.call(rbind,
@@ -99,7 +99,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
                          obs_mat - x_hat}))
 
   #derive mad from residuals
-  MAD <- apply(res_stack, 2, function(x){mad(x,center = median(x, na.rm = T), constant = mad_constant,na.rm = TRUE)})
+  MAD <- apply(res_stack, 2, function(x){mad(x,center = median(x, na.rm = T), constant = mad_constant,na.rm = T)})
 
   #if scale is basically 0 set some small value
   MAD[MAD==0] <- eps
@@ -115,7 +115,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   detect_count <- function(x){x <- na.omit(x); length(x) > 0 && all(x >= 0) && all(abs(x - round(x)) < eps)}
 
   #proportional data
-  detect_beta <- function(x){x <- na.omit(x); if (length(x) == 0){return(FALSE)}; in_range <- all(x >= 0 & x <= 1); many_unique <- length(unique(x)) > 2; in_range && many_unique}
+  detect_beta <- function(x){x <- na.omit(x); if (length(x) == 0){return(F)}; in_range <- all(x >= 0 & x <= 1); many_unique <- length(unique(x)) > 2; in_range && many_unique}
 
   #binary/prop log loss
   logistic_loss <- function(y_raw, y_hat){
@@ -216,8 +216,8 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
     #remove inf and NA
     keep_i <- apply(r_data,1, function(x) any(is.finite(x)))
 
-    r_data  <- r_data[keep_i, , drop = FALSE]
-    r_prior <- r_prior[keep_i, , drop = FALSE]
+    r_data  <- r_data[keep_i, , drop = F]
+    r_prior <- r_prior[keep_i, , drop = F]
 
     #length for booty
     n <- nrow(r_data)
@@ -299,7 +299,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
 
   for(i in seq_len(nsim)){xhat0_array[,,i] <- do.call(cbind, lapply(preds$Variance[obs_nodes], `[[`, i))}
 
-  y_hat0 <- apply(xhat0_array, c(1, 2), median, na.rm = TRUE)
+  y_hat0 <- apply(xhat0_array, c(1, 2), median, na.rm = T)
 
   ################
   #loss functions#
@@ -347,7 +347,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   #set inf or NA to max col
   mxr <- function(r){r <- apply(r, 2, function(col) {
     bad <- !is.finite(col)
-    if(any(bad)) col[bad] <- max(col[is.finite(col)], na.rm = TRUE)
+    if(any(bad)) col[bad] <- max(col[is.finite(col)], na.rm = T)
     col}); r}
 
   loss0_sim <- mxr(loss0_sim)
@@ -369,7 +369,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
 
     #update kl_target manual
   }else if(method == "manual"){
-    kl_target <- rep(log(1/(1-up_strenght)), ncol(residual1_sim))
+    kl_target <- rep(log(1/(1-up_strength)), ncol(residual1_sim))
   }else{
     stop("Not correct method choosen")
   }
@@ -394,7 +394,7 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
   lambda_vec <- setNames(as.numeric(unlist(node_lambda)), names(node_lambda))
 
   #residual cols in same order
-  loss1_sim <- loss1_sim[, names(lambda_vec), drop = FALSE]
+  loss1_sim <- loss1_sim[, names(lambda_vec), drop = F]
 
   #global log weights
   logw <- -as.numeric(loss1_sim %*% lambda_vec)
@@ -579,8 +579,8 @@ update_ppmn <- function(object, new_data, nsim = 3000, level = 0.9,
 
   #calculate mad
   MAD <- apply(mat, 2, function(x)
-    mad(x, center = median(x, na.rm = TRUE),
-        constant = mad_constant, na.rm = TRUE))
+    mad(x, center = median(x, na.rm = T),
+        constant = mad_constant, na.rm = T))
 
   #set mad = 0 to small nr
   MAD[MAD == 0] <- eps

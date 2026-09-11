@@ -12,7 +12,7 @@
 #' @param vertex_lwd Width of the outlines variable vertices.
 #' @param arrow_size Size of the arrow lines.
 #' @param arrow_offset Distance of the arrows from the vertices.
-#' @param layout_type Type of layout.
+#' @param layout_type Type of layout (see ?igraph::layout).
 #' @param circular Circular layout or not (default circular = FALSE).
 #'
 #' @importFrom igraph V
@@ -52,8 +52,8 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
 
   #Check if the correct edge functions are given
   e_fun <- sapply(formula, function(x) x["fun"])
-  if (!all(e_fun %in% c('identity', 'log', 'logit', 'asymptotic', 'sigmoidal', 'gaussian', 'gompertz', 'class'))){
-    stop("Not the correct edge function given in data set, it should be identity, log, logit, asymptotic, sigmoidal, gaussian, gompertz or class")}
+  if (!all(e_fun %in% c('identity', 'log', 'logit', 'asymptotic', 'sigmoidal', 'mvlogistic', 'gaussian', 'gompertz', 'class'))){
+    stop("Not the correct edge function given in data set, it should be identity, log, logit, asymptotic, sigmoidal, mvlogistic, gaussian, gompertz or class")}
 
   #match edge formula with the provided data
   matches        <- lapply(formula, function(x){
@@ -91,7 +91,7 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
     if(any(edge_fun  %in%  c('identity', 'log', 'logit'))){
       pos_par       <- paste0(c("mu_b", "se_b"), rep(seq(0, length_iv, 1), each=2))
       pos_trunc     <- paste0(c("a_b", "b_b"), rep(seq(0, length_iv, 1), each=2))
-    }else if(edge_fun  %in% c('asymptotic', 'sigmoidal', 'gompertz')){
+    }else if(edge_fun  %in% c('asymptotic', 'sigmoidal', 'mvlogistic', 'gompertz')){
       pos_par       <- c("mu_b0", "se_b0", "mu_b1", "se_b1", paste0(c("mu_b", "se_b"), rep(seq(2, length_iv+1, 1), each=2)))
       pos_trunc     <- c("a_b0", "b_b0", "a_b1", "b_b1", paste0(c("a_b", "b_b"), rep(seq(2, length_iv+1, 1), each=2)))
     }else if('class' %in% edge_fun){
@@ -109,8 +109,7 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
         if (grepl("mu", pattern)) {return(0)
         } else if (grepl("se", pattern)) { return(1000)}
       } else {
-        return(selection)
-      }})
+        return(selection)}})
 
     #Select possible truncations
     select_truncation  <- lapply(pos_trunc, function(pattern) {
@@ -120,8 +119,7 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
         if(grepl("a", pattern)){return(-Inf)
         }else if(grepl("b", pattern)){return(Inf)}
       }else{
-        return(selection)
-      }})
+        return(selection)}})
 
     #Generate a list to store the estimations for the parameters of the edge function
     total   <- list()
@@ -129,7 +127,7 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
     #For the number of parameter each has mu and se therefore generate a vector with
     #an interval sequence of 2 this is the same for the truncatin a and b
     seq_par <- seq(1, length(select_prior), by = 2)
-    for (j in 1:length(seq_par)) {
+    for(j in 1:length(seq_par)){
 
       prior_mu    <- select_prior[[seq_par[j]]]
       prior_mu_se <- select_prior[[seq_par[j] + 1]]
@@ -155,21 +153,21 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
     trans        <- sapply(formula, function(x) x["trans"])
     names(trans) <- edges
 
-    # graph for predictions
+    #graph for predictions
     start_nodes <- sub("(.*)~", "", edges)
     end_nodes   <- sub("~(.*)", "", edges)
-    g_pred      <- igraph::graph_from_edgelist(cbind(start_nodes, end_nodes), directed = TRUE)
+    g_pred      <- igraph::graph_from_edgelist(cbind(start_nodes, end_nodes), directed = T)
 
-    # graph for visualisation: ordinary DAG
+    #graph for visualisation: ordinary DAG
     visual_edges <- do.call(rbind, lapply(edges, function(e){
       parts      <- strsplit(e, "~")[[1]]
       dep        <- parts[1]
       indep      <- strsplit(parts[2], "\\+")[[1]]
       cbind(indep = indep, dep = dep)}))
 
-    g_vis <- igraph::graph_from_edgelist(visual_edges, directed = TRUE)
+    g_vis <- igraph::graph_from_edgelist(visual_edges, directed = T)
 
-    # graph for visualisation: directed bipartite node-function graph
+    #graph for visualisation: directed bipartite node-function graph
     dbn_edges <- do.call(rbind, lapply(seq_along(edges), function(i){
       parts   <- strsplit(edges[i], "~")[[1]]
       dep     <- parts[1]
@@ -180,14 +178,14 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
       rbind(cbind(from = indep,    to = fun_node),
         cbind(from = fun_node, to = dep))}))
 
-    g_dbn <- igraph::graph_from_edgelist(dbn_edges, directed = TRUE)
+    g_dbn <- igraph::graph_from_edgelist(dbn_edges, directed = T)
 
     igraph::V(g_dbn)$type  <- ifelse(grepl("~", igraph::V(g_dbn)$name), "function", "node")
     igraph::V(g_dbn)$label <- ifelse(igraph::V(g_dbn)$type == "function", sub("_.*", "", igraph::V(g_dbn)$name),
     igraph::V(g_dbn)$name)
 
-    # sorting graph
-    g_exec     <- igraph::graph_from_edgelist(visual_edges, directed = TRUE)
+    #sorting graph
+    g_exec     <- igraph::graph_from_edgelist(visual_edges, directed = T)
     exec_order <- names(igraph::topo_sort(g_exec, mode = "out"))
 
     return(list(
@@ -229,17 +227,17 @@ build_ppmn   <- function(formula, data, txt_size=3, vertex_size=15,
   g_vis      <- dag_info$visual_dag$graph
 
   #Build a full parameter table
-  par_tab    <- lapply(seq_along(param_est), function(i) {
+  par_tab    <- lapply(seq_along(param_est), function(i){
 
     sub      <- param_est[[i]]
 
     indep    <- strsplit(strsplit(names(param_est)[i], "\\~")[[1]][2], "\\+")[[1]]
-    if(e_fun[[i]] %in% c('asymptotic', "sigmoidal", 'gompertz', "gaussian")) {
-      indep <- c(NA, NA, indep)
+    if(e_fun[[i]] %in% c('asymptotic', 'sigmoidal', 'mvlogistic', 'gompertz', "gaussian")) {
+      indep <- c(NA_real_, NA_real_, indep)
     } else if (e_fun[[i]] %in% c("class")){
-      indep <- c(NA, indep, NA, indep, NA)
+      indep <- c(NA_real_, indep, NA_real_, indep, NA_real_)
     } else {
-      indep <- c(NA, indep)
+      indep <- c(NA_real_, indep)
     }
 
     cbind(

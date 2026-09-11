@@ -87,7 +87,7 @@ predict_ppmn <- function(object, new_data, nsim = 1000,
       names(parent_vals) <- parents
 
       x    <- do.call(cbind,lapply(parents, function(p) predictions[[s]][[p]]))
-      beta <- as.numeric(theta_draws[s, param_idx, drop = FALSE])
+      beta <- as.numeric(theta_draws[s, param_idx, drop = F])
 
       parameters[[s]][[node]]  <- beta
       yhat                     <- predict_edge(funcs[[edge_name]], beta, trans[[edge_name]], x)
@@ -108,7 +108,7 @@ predict_ppmn <- function(object, new_data, nsim = 1000,
     Params_used[[node]] <- lapply(parameters, `[[`, node)}
 
   if(is.null(dim(new_data))){Data <- new_data[given_nodes]
-  }else{Data <-new_data[, given_nodes, drop = FALSE]}
+  }else{Data <-new_data[, given_nodes, drop = F]}
 
   #output
   list(Expected = Expected, Variance = Variance, Data = Data,

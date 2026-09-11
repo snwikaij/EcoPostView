@@ -11,6 +11,7 @@ marginal_ppmn(
   level = 0.9,
   nsim = 1000,
   n_grid = 100,
+  smooth_f = 0.5,
   ylim = NULL,
   ylab = NULL,
   plot_lab = F,
@@ -45,7 +46,7 @@ marginal_ppmn(
 
 \item{ylab}{Title of the y-axis.}
 
-\item{plot_lab}{Plot the performance of marginal function on the introduced data. By default this is false as it
+\item{plot_lab}{Plot the performance of marginal function on the introduced data. By default this is False as it
 is only about the marginal of that plot it says nothing about the the actual performance. However, it is a useful
 personal diagnostic to follow upon training, validation and true testing.}
 

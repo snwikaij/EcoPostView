@@ -20,7 +20,7 @@ root_est(
   lab_size = 3.5,
   kde_method = "Gaussian",
   kde_adjust = 1,
-  kl_frac = 0.975,
+  kl_frac = 0.95,
   seed = 123
 )
 }
@@ -64,7 +64,7 @@ Created kernel method using the Gamm distribution was created.}
 \item{kde_adjust}{Adjustment value of the kernel bandwidth (default kde_adjust = 1; also see ?density).}
 
 \item{kl_frac}{The strength of the update can be derived from the Kullenback-Leiber
-divergence applied over the number of simulations (default kl_frac = 0.975) smaller
+divergence applied over the number of simulations (default kl_frac = 0.9) smaller
 values mean less precision and broader intervals.}
 
 \item{seed}{Seed value 123.}

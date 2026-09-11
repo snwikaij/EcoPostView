@@ -48,7 +48,16 @@ pred_fit <- function(object, new_data, nsim = 1000, level=0.9,
   #pre-extract observed vectors for speed
   obs_mat <- as.matrix(x_obs[, obs_nodes, drop = FALSE])
 
-  maxpost              <- function(x){d <- density(x); d$x[which.max(d$y)]}
+  #mappie adjusted for na and infs
+  maxpost <- function(x){
+
+    x <- x[is.finite(x)]
+
+    if(length(x) == 0){return(NA_real_)}
+    if(length(x) == 1 || length(unique(x)) == 1){return(x[1])}
+
+    d <- density(x)
+    d$x[which.max(d$y)]}
 
   cors <- lapply(seq_len(nsim), function(i){
     x_hat <- do.call(cbind, lapply(preds1$Variance[obs_nodes], `[[`, i))
@@ -93,26 +102,28 @@ pred_fit <- function(object, new_data, nsim = 1000, level=0.9,
                               ul = apply(pbal, 2, quantile, probs = 1 - (1 - level)/2, na.rm = TRUE)),2)
 
   mae_plot <- ggplot(mae_df, aes(x=rownames(mae_df), y=median))+
+    geom_hline(yintercept = 0, lty=2, lwd=0.6, col="tomato3") +
     geom_point()+xlab("Variables")+
     geom_errorbar(aes(ymin = ll, ymax = ul),
                   width = 0, linewidth = 0.5)+
     theme_classic()+ylab("Standardized Residual Error")+
-    geom_hline(yintercept = 0, lty=2, lwd=0.6, col="tomato3")
+    theme(axis.text.x = element_text(angle=rotate_x, hjust = hjust),
+          axis.title.x = element_blank())
 
   bal_plot <- ggplot(pbal_df, aes(x=rownames(pbal_df), y=median))+
+    geom_hline(yintercept = 0.5, lwd=0.6, col="tomato3", lty=2)+
     geom_point()+
     geom_errorbar(aes(ymin = ll, ymax = ul),
                   width = 0, linewidth = 0.5)+
-    geom_hline(yintercept = 0.5, lwd=0.6, col="tomato3", lty=2)+
     theme_classic()+ylab("Balance \nP(observed>predicted)")+
     theme(axis.text.x = element_text(angle=rotate_x, hjust = hjust),
           axis.title.x = element_blank())
 
   r_plot <- ggplot(cors_df, aes(x=rownames(cors_df), y=median))+
+    geom_hline(yintercept = 0, lwd=0.6, col="tomato3", lty=2)+
     geom_point()+
     geom_errorbar(aes(ymin = ll, ymax = ul),
                   width = 0, linewidth = 0.5)+
-    geom_hline(yintercept = 0, lwd=0.6, col="tomato3", lty=2)+
     theme_classic()+ylab("Correlation \n R(observed, predicted)")+
     theme(axis.text.x = element_text(angle=rotate_x, hjust = hjust),
           axis.title.x = element_blank())

@@ -9,8 +9,8 @@ update_ppmn(
   new_data,
   nsim = 3000,
   level = 0.9,
-  method = "iter",
-  up_strenght = 0.975,
+  method = "kernel",
+  up_strength = 0.95,
   max_lambda = 1000,
   mad_constant = 1,
   covar = F,
@@ -28,16 +28,17 @@ update_ppmn(
 \item{level}{Credibility level (default level = 0.9).}
 
 \item{method}{The method being used to set the updating strength of the model. The default
-method is 'iter', which iteratively increases the tempering value lambda along the generalized posterior to
-concentrate the the samples. It stops this process the moment a particular percentage of this update is achieved.
-By default this percentage is set at 97.5\% via the argument 'up_strength' (update strength). The other method
-'conc' uses the Kullenback-Leibler divergence applied over the number of simulations to express the concentration
-strength relative to no change. Also here the default of the update strength is 97.5\%.}
+method is 'kernel', The other method 'manual' uses the Kullenback-Leibler divergence applied
+over the number of simulations to express the concentration strength relative to no change relative to the prior.
+Here the default of the update strength is 95\%.}
+
+\item{up_strength}{The fraction of information that is allowed to concentrate in the generalized posterior
+when using the method 'manual'.}
 
 \item{max_lambda}{Maximum lambda that can be set for generalized Bayesian updating (default max_lambda = 1000).}
 
 \item{mad_constant}{the constant that scale the Median Absolute Deviation for child vertices
-with a continues response (default mda_constant = 1).}
+with a continues response (default mad_constant = 1).}
 
 \item{covar}{Covariance matrix that is calculated between model parameters (default covar = FALSE). This is still
 experimental. It weights the obtained lambdas per variable vertex and derives and overall weight.}
@@ -45,8 +46,6 @@ experimental. It weights the obtained lambdas per variable vertex and derives an
 \item{print_progress}{Progress report during updating.}
 
 \item{seed}{Seed value 123.}
-
-\item{up_strength}{The fraction of information that is allowed to concentrate in the generalized posterior.}
 }
 \description{
 The updating function uses loss-based Generalized Bayesian Updating (GBU) to update the prior to a generalized

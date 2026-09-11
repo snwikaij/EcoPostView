@@ -14,22 +14,22 @@
 predict_edge <- function(func, beta, trans, x){
 
   #transformation functions under estimation
-  if (!is.na(trans)){
-    if (trans == "log") {
+  if(!is.na(trans)){
+    if(trans == "log"){
       x[x <= 0] <- NA_real_
       x <- log(x)}
-    if (trans == "sqrt") {
+    if(trans == "sqrt"){
       x[x < 0] <- NA_real_
       x <- sqrt(x)}}
 
   #link function of standard glms
-  if (func %in% c("identity", "log", "logit")){eta <- beta[1] + drop(x %*% beta[-1])}
-  if (func == "identity"){return(eta)}
-  if (func == "log"){eta <- pmax(pmin(eta, 30), -30); return(exp(eta))}
-  if (func == "logit"){return(plogis(eta))}
+  if(func %in% c("identity", "log", "logit")){eta <- beta[1] + drop(x %*% beta[-1])}
+  if(func == "identity"){return(eta)}
+  if(func == "log"){eta <- pmax(pmin(eta, 30), -30); return(exp(eta))}
+  if(func == "logit"){return(plogis(eta))}
 
   #non standard models that are useful
-  if (func == "asymptotic"){
+  if(func == "asymptotic"){
     b0 <- beta[1]
     b1 <- beta[2]
     b2 <- beta[3]
@@ -42,7 +42,27 @@ predict_edge <- function(func, beta, trans, x){
 
     return(b0 - b1 * exp(-eta))}
 
-  if (func == "gompertz"){
+  if(func == "mvlogistic"){
+
+    #asymptote
+    b0 <- beta[1]
+
+    #intercept
+    b1 <- beta[2]
+
+    x <- as.matrix(x)
+
+    #coefs
+    params <- beta[-(1:2)]
+
+    if(ncol(x) != length(params)){
+      stop("Number of predictor parameters does not match number of predictors.")}
+
+    eta <- b1+drop(x %*% params)
+
+    return(b0*plogis(eta))}
+
+  if(func == "gompertz"){
     b0 <- beta[1]
     b1 <- beta[2]
     b2 <- beta[3]
@@ -55,7 +75,8 @@ predict_edge <- function(func, beta, trans, x){
 
     eta <- b1 + gamma - b2 * x1
     return(b0 * exp(-exp(eta)))}
-  if (func == "sigmoidal"){
+
+  if(func == "sigmoidal"){
     b0     <- beta[1]
     b1     <- beta[2]
     b2     <- beta[3]
@@ -67,6 +88,8 @@ predict_edge <- function(func, beta, trans, x){
     eta <- (x1 - b1 + gamma) / b2
     return(b0 / (1 + exp(-eta)))}
 
-  if (func == "gaussian"){return(beta[1] * exp(-0.5 * ((x - beta[2]) / beta[3])^2))}
-  if (func == "class"){p <- exp(dnorm(x, beta[1], beta[2], log = TRUE) - dnorm(x, beta[3], beta[4], log = TRUE))
-  return(as.numeric((p * beta[5]) / ((p * beta[5]) + (1 - beta[5]))))}}
+  if(func == "gaussian"){return(beta[1] * exp(-0.5 * ((x - beta[2]) / beta[3])^2))}
+
+  if(func == "class"){p <- exp(dnorm(x, beta[1], beta[2], log = T) - dnorm(x, beta[3], beta[4], log = T))
+  return(as.numeric((p * beta[5]) / ((p * beta[5]) + (1 - beta[5]))))}
+  }

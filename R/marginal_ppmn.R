@@ -8,7 +8,7 @@
 #' @param n_grid Grid size of the added variable plot.
 #' @param ylim Limit of the y-axis.
 #' @param ylab Title of the y-axis.
-#' @param plot_lab Plot the performance of marginal function on the introduced data. By default this is false as it
+#' @param plot_lab Plot the performance of marginal function on the introduced data. By default this is False as it
 #' is only about the marginal of that plot it says nothing about the the actual performance. However, it is a useful
 #' personal diagnostic to follow upon training, validation and true testing.
 #' @param lab_x Position of the label on the x-axis.
@@ -35,7 +35,7 @@
 #'
 #' @export
 marginal_ppmn <- function(object, response, data,
-                          level = 0.9, nsim = 1000, n_grid = 100,
+                          level = 0.9, nsim = 1000, n_grid = 100, smooth_f = 0.5,
                           ylim=NULL, ylab=NULL, plot_lab = F, lab_x=0.6, lab_y=0.85, round_lab=1,
                           lab_size=3.5, lwd_exp = 0.8, lwd_col="dodgerblue4", size_title=8, size_text=8,
                           int_col = "dodgerblue3", int_alpha=0.3, pt_alpha = 0.25, seed = 123){
@@ -83,23 +83,22 @@ marginal_ppmn <- function(object, response, data,
   get_parent_values <- function(p, data, pred_exp, trans = NA) {
 
     #choose source
-    if (!p %in% colnames(data) || !is.numeric(data[[p]])) {
+    if(!p %in% colnames(data) || !is.numeric(data[[p]])) {
       x <- pred_exp[[p]]
-    } else {
-      x <- data[[p]]
-    }
+    }else{
+      x <- data[[p]]}
 
     #apply transformation
-    if (!is.na(trans) && trans == "log") {
+    if(!is.na(trans) && trans == "log"){
       x[x <= 0] <- NA_real_
       x <- log(x)}
 
-    if (!is.na(trans) && trans == "sqrt") {
+    if(!is.na(trans) && trans == "sqrt"){
       x[x < 0] <- NA_real_
       x <- sqrt(x)}
 
     x[!is.finite(x)] <- NA_real_
-    x }
+    x}
 
   for(i in seq_along(parents)){
 
@@ -110,57 +109,94 @@ marginal_ppmn <- function(object, response, data,
 
       if(!any(colnames(data) %in% vary)){
         grid <- seq(
-          min(pred_exp[[vary]][pred_exp[[vary]] > 0], na.rm = TRUE),
-          max(pred_exp[[vary]], na.rm = TRUE),
+          min(pred_exp[[vary]][pred_exp[[vary]] > 0], na.rm = T),
+          max(pred_exp[[vary]], na.rm = T),
           length.out = n_grid)
       }else{
         grid <- seq(
-          min(data[[vary]][data[[vary]] > 0], na.rm = TRUE),
-          max(data[[vary]], na.rm = TRUE),
+          min(data[[vary]][data[[vary]] > 0], na.rm = T),
+          max(data[[vary]], na.rm = T),
           length.out = n_grid)}
     }else{
       if(!any(colnames(data) %in% vary)){
         grid <- seq(
-          min(pred_exp[[vary]], na.rm = TRUE),
-          max(pred_exp[[vary]], na.rm = TRUE),
+          min(pred_exp[[vary]], na.rm = T),
+          max(pred_exp[[vary]], na.rm = T),
           length.out = n_grid)
       }else{
         grid <- seq(
-          min(data[[vary]], na.rm = TRUE),
-          max(data[[vary]], na.rm = TRUE),
+          min(data[[vary]], na.rm = T),
+          max(data[[vary]], na.rm = T),
           length.out = n_grid)}}
 
-    X <- do.call(cbind, lapply(parents, function(p) {
+   #only for mvlogistic smooth multvar stuff
+    if(func == "mvlogistic"){
 
-      if(p == vary){
-        grid
+      X_actual <- do.call(cbind, lapply(parents, function(p) {
+
+        if(p %in% colnames(data) && is.numeric(data[[p]])){
+          x <- data[[p]]
+        }else{
+          x <- pred_exp[[p]]}
+
+        x[!is.finite(x)] <- NA_real_
+        x}))
+
+      if(vary %in% colnames(data) && is.numeric(data[[vary]])){
+        x_vary <- data[[vary]]
       }else{
-        xc <- get_parent_values(p, data, pred_exp, trans)
+        x_vary <- pred_exp[[vary]]}
 
-        if(!is.na(trans) && trans == "log"){
-          rep(exp(median(xc, na.rm = TRUE)), n_grid)
-        }else if (!is.na(trans) && trans == "sqrt"){
-          rep((median(xc, na.rm = TRUE))^2, n_grid)
-        }else {
-          rep(median(xc, na.rm = TRUE), n_grid)
-        }}}))
+      Y <- matrix(NA_real_, n_grid, nsim)
 
-    Y <- matrix(NA_real_, n_grid, nsim)
+      for(s in seq_len(nsim)){
 
-    for (s in seq_len(nsim)) {
-      beta <- theta[s, param_idx]
-      y <- predict_edge(func, beta, trans, X)
-      y[!is.finite(y)] <- NA_real_
-      #if (!is.null(object$Sigma_y) && response %in% names(object$Sigma_y)){
-      #y <- y + rnorm(length(y), 0, object$Sigma_y[[response]])}
-      Y[, s] <- y
-    }
+        beta <- theta[s, param_idx]
+
+        y <- predict_edge(func, beta, trans, X_actual)
+        ok <- is.finite(x_vary) & is.finite(y)
+
+        if(sum(ok) >= 3 && length(unique(x_vary[ok])) >= 2){
+
+          #smooth curve
+          sm <- lowess(x_vary[ok], y[ok], f=smooth_f)
+
+          #interpolate between values
+          Y[,s] <- approx(x=sm$x, y=sm$y, xout=grid, rule=2, ties=median)$y}}
+
+    }else{
+
+      #for functiosn other than mvlogistic
+      X <- do.call(cbind, lapply(parents, function(p) {
+
+        if(p == vary){grid}else{
+
+          xc <- get_parent_values(p, data, pred_exp, trans)
+
+          if(!is.na(trans) && trans == "log"){
+            rep(exp(median(xc, na.rm = TRUE)), n_grid)
+          }else if(!is.na(trans) && trans == "sqrt"){
+            rep((median(xc, na.rm = TRUE))^2, n_grid)
+          }else{
+            rep(median(xc, na.rm = TRUE), n_grid)}}}))
+
+      Y <- matrix(NA_real_, n_grid, nsim)
+
+      for(s in seq_len(nsim)){
+
+        beta <- theta[s, param_idx]
+
+        y <- predict_edge(func, beta, trans, X)
+        y[!is.finite(y)] <- NA_real_
+        #if (!is.null(object$Sigma_y) && response %in% names(object$Sigma_y)){
+        #y <- y + rnorm(length(y), 0, object$Sigma_y[[response]])}
+        Y[,s] <- y}}
 
     df <- data.frame(
       x  = grid,
-      mu = apply(Y, 1, median, na.rm = TRUE),
-      ll = apply(Y, 1, quantile, probs = (1 - level)/2, na.rm = TRUE),
-      ul = apply(Y, 1, quantile, probs = 1 - (1 - level)/2, na.rm = TRUE))
+      mu = apply(Y, 1, median, na.rm = T),
+      ll = apply(Y, 1, quantile, probs = (1 - level)/2, na.rm = T),
+      ul = apply(Y, 1, quantile, probs = 1 - (1 - level)/2, na.rm = T))
 
     if(!is.null(ylim)){
       df$ll     <- ifelse(ylim[1] > df$ll, ylim[1], df$ll)
@@ -174,24 +210,38 @@ marginal_ppmn <- function(object, response, data,
     y_obs <- data[[response]]
 
     #buildmatrix at observed x, others fixed at mean
-    X_obs <- do.call(cbind, lapply(parents, function(p) {
+    if(func == "mvlogistic"){
+
+      X_obs <- do.call(cbind, lapply(parents, function(p){
+
+        if(p %in% colnames(data) && is.numeric(data[[p]])){
+          x <- data[[p]]
+        }else{
+          x <- pred_exp[[p]]}
+
+        x[!is.finite(x)] <- NA_real_
+        x}))
+
+      }else{
+
+      X_obs <- do.call(cbind, lapply(parents, function(p){
 
       if (p == vary) {
+
         x_obs
       } else {
         xc <- get_parent_values(p, data, pred_exp, trans)
         n  <- length(x_obs)
 
         if (!is.na(trans) && trans == "log") {
-          rep(exp(median(xc, na.rm = TRUE)), n)
+          rep(exp(median(xc, na.rm = T)), n)
         } else if (!is.na(trans) && trans == "sqrt") {
-          rep((median(xc, na.rm = TRUE))^2, n)
+          rep((median(xc, na.rm = T))^2, n)
         } else {
-          rep(median(xc, na.rm = TRUE), n)
+          rep(median(xc, na.rm = T), n)
         }
       }
-    }))
-
+    }))}
 
     #posterior predictive mean at observed x
     y_hat <- rowMeans(
@@ -200,10 +250,10 @@ marginal_ppmn <- function(object, response, data,
         yh <- predict_edge(func, beta, trans, X_obs)
         yh[!is.finite(yh)] <- NA_real_
         #if (!is.null(object$Sigma_y) && response %in% names(object$Sigma_y)){
-        #  yh <- yh + rnorm(length(yh), 0, object$Sigma_y[[response]])}
+        # yh <- yh + rnorm(length(yh), 0, object$Sigma_y[[response]])}
         yh
       }),
-      na.rm = TRUE
+      na.rm = T
     )
 
     res <- y_obs - y_hat
@@ -229,7 +279,7 @@ marginal_ppmn <- function(object, response, data,
       if(!any(colnames(data) %in% vary)){NULL}else{
         geom_point(data = data,
                    aes_string(x = vary, y = response),
-                   inherit.aes = FALSE, pch = 19, alpha = pt_alpha)}
+                   inherit.aes = F, pch = 19, alpha = pt_alpha)}
 
     ggplot_build(p)
 
@@ -252,8 +302,7 @@ marginal_ppmn <- function(object, response, data,
             label = label,
             hjust = 0,
             vjust = 1,
-            size = lab_size
-          )}
+            size = lab_size)}
     }
 
     plots[[i]] <- p

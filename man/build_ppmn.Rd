@@ -46,7 +46,7 @@ build_ppmn(
 
 \item{arrow_offset}{Distance of the arrows from the vertices.}
 
-\item{layout_type}{Type of layout.}
+\item{layout_type}{Type of layout (see ?igraph::layout).}
 
 \item{circular}{Circular layout or not (default circular = FALSE).}
 }

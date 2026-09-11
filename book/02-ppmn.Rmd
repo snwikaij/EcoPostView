@@ -391,18 +391,18 @@ updated_ppmn$Residuals$residual_plot
 
 ### Fixed information gain training
 
-It is also possible to update by setting the update strength as how much the data is allowed to dominate. This is performed by setting the amount of information that can be learned from the data. This is defined via the Kullback-Leibler divergence (KL-divergence).
+It is also possible to influence the update strength and manually define how strongly the posterior is allowed to concentrate. The update strength is then indirectly determined via the Kullback-Leibler divergence (KL-divergence). This is performed by setting the `method` to `manual` and defining `up_strength` as a proportion of the concentration between 0 and 1. 
 
 ```{r, updating via KL-divergence, fig.width=8, fig.height=8, warning=FALSE}
 
 #Update the foundational ppmn allowing the data to dominate by 5%
-updated_ppmn_5 <- update_ppmn(object = foundational_ppmn, new_data = train_data, kl_frac = 0.05)
+updated_ppmn_5 <- update_ppmn(object = foundational_ppmn, new_data = train_data, method = "manual", up_strength = 0.05)
 
 #Update the foundational ppmn allowing the data to dominate by 50%
-updated_ppmn_50 <- update_ppmn(object = foundational_ppmn, new_data = train_data, kl_frac = 0.5)
+updated_ppmn_50 <- update_ppmn(object = foundational_ppmn, new_data = train_data, method = "manual", up_strength = 0.5)
 
 #Update the foundational ppmn allowing the data to dominate by 95%
-updated_ppmn_95 <- update_ppmn(object = foundational_ppmn, new_data = train_data, kl_frac = 0.95)
+updated_ppmn_95 <- update_ppmn(object = foundational_ppmn, new_data = train_data, method = "manual", up_strength = 0.95)
 
 #Display the residuals on top of each other
 cowplot::plot_grid(
@@ -658,6 +658,47 @@ gompertz_mod <- nls(y ~ b0 * exp(-exp(b1 - b2*x)),
 
 #Display estimated parameters that are being used in the PPMN
 summary(gompertz_mod)
+
+```
+### Asymptotic-linear
+
+For the asymptotic-linear equation the name is `asymptotic`. In this equation, b0 is the asymptote, b1 is the displacement constant and b2 is the growth rate. This function also allows other parameters to access the equation $b_1-x_1+\sum_{p=4}^P( b_p \cdot x_2)$ similar to the sigmoidal equation, but has the same curse.
+
+```{r, asymptotic-linear, fig.width=8, fig.height=3, warning=FALSE}
+
+#Model parameters
+b0 <- 100
+b1 <- 120
+b2 <- 0.1
+
+#Independent variables
+x  <- runif(150, 1, 100)
+
+#Dependent variable
+eta <- b0-b1*exp(-b2*x)
+
+#Add some noise
+y <- rgamma(length(eta), eta^2/20^2, eta/20^2)
+
+#Create data frame
+df <- data.frame(x, y)
+
+#Plot as figure
+ggplot(df, aes(x, y))+
+  geom_point(size=3, alpha=0.3)+
+  geom_line(data=data.frame(x, eta), aes(x, eta), inherit.aes = F,
+            col="dodgerblue3", lwd=1.2)+
+  theme_classic()
+
+#Fit model
+asymptotic_mod <- nls(
+  y ~ b0 - b1 * exp(-b2 * x),
+  data = df,
+  control = nls.control(maxiter = 5000, warnOnly = TRUE),
+  start = list( b0 = 200, b1 = 120, b2 = 0.1))
+
+#Display estimated parameters that are being used in the PPMN
+summary(asymptotic_mod)
 
 ```
 

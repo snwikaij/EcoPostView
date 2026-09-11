@@ -11,7 +11,7 @@
 disp_ppmn <- function(object, new_data, nsim=3000, level=0.9, gd_display=F, seed=123){
 
   pred1    <- predict_ppmn(object, new_data, nsim = nsim)
-  ppmn_100 <- update_ppmn(object, up_strenght = .9999, method = "iter", new_data, nsim=nsim)
+  ppmn_100 <- update_ppmn(object, up_strenght = .9999, new_data, nsim=nsim)
   pred_100 <- predict_ppmn(ppmn_100, new_data, nsim = nsim)
 
   #set seed
@@ -61,11 +61,11 @@ disp_ppmn <- function(object, new_data, nsim=3000, level=0.9, gd_display=F, seed
 
   #create final results
   plot <- ggplot(forestplot, aes(setasname, median)) +
+    geom_hline(yintercept = 0, linetype = 2,
+               linewidth = .6, colour = "tomato3") +
     geom_point()+
     geom_errorbar(aes(ymin = ll, ymax = ul),
                   width = 0, linewidth = 0.5)+
-    geom_hline(yintercept = 0, linetype = 2,
-               linewidth = .6, colour = "tomato3") +
     labs(x = NULL, y = "Displacement") +
     theme_classic()
 

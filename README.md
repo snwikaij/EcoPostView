@@ -1,6 +1,52 @@
-# EcoPostView: Ecological Posterior View<br />
-This R package contains functions developed for my own work and personal interest you can access it here [EcoPostView](https://snwikaij.github.io/EcoPostView/). For detailed usage and examples, please refer to the accompanying publication(s). Most functions rely on JAGS, which requires installation (available here: [JAGS Download](https://sourceforge.net/projects/mcmc-jags/files/JAGS/4.x/Windows/)). After installing JAGS, you'll need to install the EcoPostView package of which I give a tour here: [EcoPostView](https://snwikaij.github.io/EcoPostView/). The focus of this package is on fusion of data, meta-analysis and visualizing posterior distributions, with an emphasis on aquatic ecological data analysis.
 
-Any questions, feedback, or suggestions for improvements to enhance the functionality of the package are welcome.
+# Introduction
 
-In recent years, there’s been a noticeable trend towards adopting strict Bayesian or Frequentist perspectives. I distance myself from such dogmatism, as each approach has its strengths and limitations. Such dogmatic stances are, in a larger sense, rather unfortunate and perhaps a more balanced stance is required. It is perfectly reasonable to adopt the frequentist view, but one must use its language and understanding (I attempted to explain it somewhat here: https://snwikaij.shinyapps.io/shiny/). Hence, if exactness, objectivity and error-control the goal of a study Frequentist approaches clearly are your way to go. But this requires you to abstain from probability statments on effects, effect-sizes and hypothesis (model parameters). Choices of words such as rejecting, accepting, by chance, or the probability of θ (theta) falling within x% of the credibility bounds are Bayesian and are often referred to as abduction (or retroduction). Even Fisher was quite clear about this, but his words seem somewhat lost (https://github.com/snwikaij/Data/tree/main/Statistical_inference_and_induction).
+## Overview
+
+This website provides an introduction to statistical methods for
+synthesising ecological data and scientific literature, with an emphasis
+on Bayesian approaches and their implementation in R with JAGS.
+
+Ecological information is scattered throughout the scientific literature
+in various formats. This information is often case-specific and does not
+necessarily represent the full range of ecological conditions
+encountered in nature. There is no common framework for gathering,
+synthesizing, reusing, and generalizing information into visualization.
+This lack of structure limits our ability to build upon existing
+knowledge and may lead to the loss of valuable information.
+
+EcoPostView was developed to facilitate this process by providing
+statistical methods for synthesizing information from multiple sources.
+
+The methodological basis of EcoPostView lies in the synthesis of effect
+sizes and model parameters obtained from independent studies, including
+parameters from linear models (LMs) and generalized linear models
+(GLMs).
+
+EcoPostView provides tools for ecological statistical modelling, with an
+emphasis on Bayesian inference, information synthesis, and
+visualization. A basic understanding of R is sufficient to use the core
+functions, although familiarity with statistical modelling and
+probability distributions will help users understand and extend their
+applications. The website is still a work in progress, and its content
+will gradually be extended.
+
+## R-package installation
+
+To use EcoPostView, users must first install JAGS and the R package
+devtools. JAGS can be downloaded from
+<https://sourceforge.net/projects/mcmc-jags/>, whereas devtools can be
+installed directly from CRAN.
+
+The development version of EcoPostView is available on GitHub and can be
+installed using the following R code. Questions, suggestions for
+improvements, and reports of technical issues are welcome.
+
+``` r
+#install.packages("devtools")
+library(devtools)
+#> Loading required package: usethis
+
+#install.github("snwikaij/EcoPostView")
+library(EcoPostView)
+```

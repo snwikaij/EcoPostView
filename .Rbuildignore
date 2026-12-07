@@ -1,7 +1,6 @@
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^vignettes/articles$
 ^.*\.Rproj$
 ^\.Rproj\.user$
-^book$
-^docs$
-^.*_files$
-^Archive$
-^LICENSE\.md$

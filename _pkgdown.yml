@@ -1,0 +1,63 @@
+url: https://snwikaij.github.io/EcoPostView/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, topics, functions]
+    right: [search, github]
+
+  components:
+    intro:
+      text: "Introduction"
+      href: index.html
+
+    topics:
+      text: "Topics & Methods"
+      menu:
+      - text: "Meta-analysis over effect sizes and model parameters"
+        href: articles/meta_analysis.html
+      - text: "References"
+        href: articles/references.html
+
+    functions:
+      text: "Functions & Data"
+      href: reference/index.html
+
+reference:
+- title: "Bayesian meta-analysis"
+  contents:
+  - meta
+
+- title: "Model diagnostics and sensitivity analysis"
+  contents:
+  - rescheck
+  - senscheck
+
+- title: "Bias exploration"
+  contents:
+  - ptoz
+  - abctoz
+  - extrabc
+  - plotpasz
+  - randomizep
+
+- title: "Posterior visualisation"
+  contents:
+  - pdplot
+  - forestplot
+  - hop
+
+- title: "Bayesian hypothesis testing"
+  contents:
+  - get_BF
+
+- title: "Example datasets"
+  contents:
+  - example1
+  - example2
+  - example3
+
+home:
+  sidebar: false
